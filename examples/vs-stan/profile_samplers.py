@@ -28,12 +28,13 @@ class RunConfig:
     seed: int = 142922 # 838646
     num_chains: int = 4
     iter_warmup: int = 400
-    iter_sampling: int = 400
+    iter_sampling: int = 800
     max_tree_depth: int = 10  # Walnutpie doublings: 5 Walnutpie, 10 Good
     init_radius: float = 0.1
     top_params: int = 5  # rows printed in per-fit summary
     metric_per_line: int = 100
     adapt_delta: float = 0.9
+    step_size_init: float = 0.1
 
 
 RUN = RunConfig()
@@ -44,7 +45,7 @@ WALNUTPIE_ARGS = dict(
     max_step_halvings=1,  # 5 Walnutpie, 5 good, 1 is Nuts
     min_micro_steps=1,
     max_macro_steps_target=1024,  # XXXX 16.0 Walnutpie, 16 Good
-    step_size_init=0.1,  # 1.0 Walnutpie, 0.1 Good
+    step_size_init=RUN.step_size_init,  # 1.0 Walnutpie, 0.1 Good
     max_hamiltonian_error=1e10,  # XXXX # 0.5 Walnutpie, 0.5--1 Good, infty Nuts
     mass_init_count=2,  # XXXX 4.0 Walnutpie, 1.01 Good
     rhat_converge_tol=1.01,  # 1.01 Walnutpie
@@ -59,8 +60,8 @@ WALNUTPIE_ARGS = dict(
 
 NUTPIE_ARGS = dict(
     adaptation="diag",
-    initial_step=0.1,
-    target_accept=0.9,
+    initial_step=RUN.step_size_init,
+    target_accept=RUN.adapt_delta,
 )
 
 STAN_ARGS = dict()
@@ -131,17 +132,17 @@ MODELS = [
 
     ("hmm/hmm_example.stan", "hmm/hmm_example.json"),
 
-    ("diamonds/diamonds.stan", "diamonds/diamonds.json"),  # 2.4 MB data, slow
+    ("diamonds/diamonds.stan", "diamonds/diamonds.json"),  # 2.4 MB data, slowish
 
     ("gp/accel_gp.stan", "gp/mcycle_gp.json"),  # hard to fit
 
-#    ("spatial/bym2_offset_only.stan", "spatial/traffic_accident_nyc.json"),  # slow
+    ("spatial/bym2_offset_only.stan", "spatial/traffic_accident_nyc.json"),  # slow
 
-#    ("spectroscopy/spectroscopy.stan", "spectroscopy/spectroscopy.json"), # slow
+    ("spectroscopy/spectroscopy.stan", "spectroscopy/spectroscopy.json"), # slow
+ 
+    ("election/election88_full.stan", "election/election88.json"),  # slow
 
-#    ("election/election88_full.stan", "election/election88.json"),  # slow
-
-#    ("prophet/prophet.stan", "prophet/rstan_downloads.json"),  # slow
+    ("prophet/prophet.stan", "prophet/rstan_downloads.json"),  # slow
 ]
 
 DISABLED_MODELS = {
@@ -166,7 +167,7 @@ DISABLED_MODELS = {
 }
 
 SUMMARY_FORMATS = dict(
-    time_s="{:.1f}".format,
+    time_s="{:.2f}".format,
     max_rhat="{:.3f}".format,
     min_ess="{:.0f}".format,
     med_ess="{:.0f}".format,
@@ -373,6 +374,7 @@ def fit_stan(stan_file, data_file, run=RUN):
         seed=run.seed,
         adapt_delta=run.adapt_delta,
         inits=run.init_radius,
+        step_size=run.step_size_init,
         max_treedepth=run.max_tree_depth,
         show_progress=False,
         show_console=False,
