@@ -265,9 +265,10 @@ class AdaptiveWalnuts {
     theta_ =
         transition_w(rand_, logp_grad_, inv_mass, chol_mass, adam_.step_size(),
                      sampling_cfg_.max_trajectory_doublings(),
-                     sampling_cfg_.max_step_halvings(),
+                     5, // sampling_cfg_.max_step_halvings(),  // 5 good
                      min_micro_estimator_.min_micro_steps(),
-                     sampling_cfg_.max_hamiltonian_error(), std::move(theta_),
+                     0.5, // sampling_cfg_.max_hamiltonian_error(),  // 0.5 good
+		     std::move(theta_),
                      depth, grad_, logp_, adam_, iteration_,
                      /* metropolis = */ iteration_ >= greedy_iterations_);
     mass_estimator_.observe(theta_, grad_, iteration_);
@@ -293,7 +294,8 @@ class AdaptiveWalnuts {
         step_size(), sampling_cfg_.max_trajectory_doublings(),
         sampling_cfg_.max_step_halvings(),
         min_micro_estimator_.min_micro_steps(),
-        sampling_cfg_.max_hamiltonian_error(), /* metropolis = */ true);
+        sampling_cfg_.max_hamiltonian_error(),
+	/* metropolis = */ true);
   }
 
   /**

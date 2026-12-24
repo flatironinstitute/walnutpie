@@ -27,10 +27,10 @@ cmdstanpy.utils.get_logger().setLevel(logging.ERROR)
 class RunConfig:
     seed: int = 142922 # 838646
     num_chains: int = 4
-    iter_warmup: int = 400
+    iter_warmup: int = 800
     iter_sampling: int = 800
     max_tree_depth: int = 10  # Walnutpie doublings: 5 Walnutpie, 10 Good
-    init_radius: float = 0.1
+    init_radius: float = 1
     top_params: int = 5  # rows printed in per-fit summary
     metric_per_line: int = 100
     adapt_delta: float = 0.9
@@ -39,21 +39,21 @@ class RunConfig:
 
 RUN = RunConfig()
 
-ACTIVE_SAMPLERS = ["Walnutpie", "Nutpie", "CmdStanPy"]
+ACTIVE_SAMPLERS = ["Walnutpie"] # , "Nutpie"] # , "CmdStanPy"]
 
 WALNUTPIE_ARGS = dict(
     max_step_halvings=1,  # 5 Walnutpie, 5 good, 1 is Nuts
     min_micro_steps=1,
-    max_macro_steps_target=1024,  # XXXX 16.0 Walnutpie, 16 Good
+    max_macro_steps_target=16, # XXXX 16.0 Walnutpie, 16 Good, 2^max-depth = Nuts
     step_size_init=RUN.step_size_init,  # 1.0 Walnutpie, 0.1 Good
     max_hamiltonian_error=1e10,  # XXXX # 0.5 Walnutpie, 0.5--1 Good, infty Nuts
-    mass_init_count=2,  # XXXX 4.0 Walnutpie, 1.01 Good
+    mass_init_count=2,  # XXXX 4.0 Walnutpie, 2 Good
     rhat_converge_tol=1.01,  # 1.01 Walnutpie
     step_accept_rate_target=RUN.adapt_delta,  # 0.8 Walnutpie, 0.9 Good
-    step_learning_rate=0.1,  #0.001 Adam default, 0.05 Walnutpie, 0.05 Good
-    step_gradient_decay=0.5,  # 0.9 Adam, 0.8 Walnutpie, 0.8 Good
-    step_sq_gradient_decay=0.5,  # 0.999 Adam, 0.9 Walnutpie, 0.9 Good
-    step_stabilization=0.0001,  # 1e-7 Adam, 0.0001 Walnutpie, 0.0001 Good
+    step_learning_rate=0.1,  #0.001 Adam default, 0.05 Walnutpie, 0.05 Good  // 0.1??
+    step_gradient_decay=0.5,  # 0.9 Adam, 0.8 Walnutpie, 0.8 Good // 0.5??
+    step_sq_gradient_decay=0.5,  # 0.999 Adam, 0.9 Walnutpie, 0.9 Good // 0.5??
+    step_stabilization=1e-5,  # 1e-7 Adam, 1e-5 Walnutpie, 1e-5 Good
     step_learn_rate_decay=0.5,  # 0.5 Walnutpie, 0.5 Good
     # init_inv_metric=np.ones(model.param_unc_num()),
 )
@@ -67,28 +67,44 @@ NUTPIE_ARGS = dict(
 STAN_ARGS = dict()
 
 MODELS = [
-    ("rats/rats_model.stan", "rats/rats_data.json"),  # hard for Walnutpie
+   # first batch hard for Walnutpie and/or Nutpie
+    ("rats/rats_model.stan", "rats/rats_data.json"),
+    ("eight-schools/eight_schools_centered.stan", "eight-schools/eight_schools.json"),
+    ("multilevel_regression/multilevel_regression.stan",
+     "multilevel_regression/multilevel_regression.json"),
+    ("hierarchical_matrix/hierarchical_matrix_1.stan",
+     "hierarchical_matrix/hierarchical_matrix.json"),
+    ("earn/earn_height.stan", "earn/earnings.json"),
+    ("seeds/seeds_model.stan", "seeds/seeds_data.json"),
+    ("irt/irt_2pl.stan", "irt/irt_2pl.json"),
+    ("blr/blr.stan", "blr/sblrc.json"),
+    ("kilpisjarvi/kilpisjarvi.stan", "kilpisjarvi/kilpisjarvi_mod.json"),
+    ("multilevel_regression/multilevel_regression_logit.stan",
+     "multilevel_regression/multilevel_regression_logit.json"),
+    ("gp/accel_gp.stan", "gp/mcycle_gp.json"),
+    ("occupancy/multi_occupancy.stan", "occupancy/butterfly.json"),
+
+
+
 
     ("normal/std-normal.stan", "normal/std-normal.json"),
     ("normal/ill-normal.stan", "normal/ill-normal.json"),
+
+    ("dirichlet/dirichlet.stan", "dirichlet/dirichlet_alpha_1.json"),
+    ("dirichlet/dirichlet.stan", "dirichlet/dirichlet_alpha_logspace_1e2.json"),
+    ("dirichlet/dirichlet.stan", "dirichlet/dirichlet_alpha_0.1.json"),
+
+
 
     ("time-series/arK.stan", "time-series/arK.json"),
     ("time-series/arma11.stan", "time-series/arma.json"),
     ("time-series/garch11.stan", "time-series/garch.json"),
 
-    ("eight-schools/eight_schools_centered.stan", "eight-schools/eight_schools.json"),
     ("eight-schools/eight_schools_noncentered.stan", "eight-schools/eight_schools.json"),
-
-    ("multilevel_regression/multilevel_regression.stan",
-     "multilevel_regression/multilevel_regression.json"),
-    ("multilevel_regression/multilevel_regression_logit.stan",
-     "multilevel_regression/multilevel_regression_logit.json"),
 
     ("measurement_error/measurement_error.stan",
      "measurement_error/measurement_error_1.json"),
 
-    ("hierarchical_matrix/hierarchical_matrix_1.stan",  # hard for Nutpie
-     "hierarchical_matrix/hierarchical_matrix.json"),
     ("hierarchical_matrix/hierarchical_matrix_2.stan",
      "hierarchical_matrix/hierarchical_matrix.json"),
 
@@ -96,11 +112,8 @@ MODELS = [
     ("wells/wells_interaction_c_model.stan", "wells/wells_data.json"),
     ("wells/wells_dist.stan", "wells/wells_data.json"),
 
-    ("seeds/seeds_model.stan", "seeds/seeds_data.json"),
     ("seeds/seeds_centered_model.stan", "seeds/seeds_data.json"),
     ("seeds/seeds_stanified_model.stan", "seeds/seeds_data.json"),
-
-    ("occupancy/multi_occupancy.stan", "occupancy/butterfly.json"),
 
     ("capture/M0_model.stan", "capture/M0_data.json"),
     ("capture/Mtbh_model.stan", "capture/Mtbh_data.json"),
@@ -109,12 +122,7 @@ MODELS = [
 
     ("losscurve/losscurve_sislob.stan", "losscurve/loss_curves.json"),
 
-    ("irt/irt_2pl.stan", "irt/irt_2pl.json"),
-
-    ("earn/earn_height.stan", "earn/earnings.json"),  # *** doesn't fit in Walnutpie -- metric to 500K ***
     ("earn/logearn_height.stan", "earn/earnings.json"),
-
-    ("kilpisjarvi/kilpisjarvi.stan", "kilpisjarvi/kilpisjarvi_mod.json"),  # *** doesn't fit in Walnutpie ***
 
     ("nes/nes.stan", "nes/nes1980.json"),
     ("nes/nes.stan", "nes/nes2000.json"),
@@ -125,45 +133,35 @@ MODELS = [
 
     ("kid/kidscore_interaction.stan", "kid/kidiq.json"),
 
-    ("blr/blr.stan", "blr/sblrc.json"),  # bad for Walnutpie, but works in Nutpie
-
     ("radon/radon_pooled.stan", "radon/radon_mn.json"),
     ("radon/radon_pooled.stan", "radon/radon_all.json"),
 
     ("hmm/hmm_example.stan", "hmm/hmm_example.json"),
 
+    
+
     ("diamonds/diamonds.stan", "diamonds/diamonds.json"),  # 2.4 MB data, slowish
 
-    ("gp/accel_gp.stan", "gp/mcycle_gp.json"),  # hard to fit
-
     ("spatial/bym2_offset_only.stan", "spatial/traffic_accident_nyc.json"),  # slow
+]
 
+DISABLED_MODELS = {
     ("spectroscopy/spectroscopy.stan", "spectroscopy/spectroscopy.json"), # slow
  
     ("election/election88_full.stan", "election/election88.json"),  # slow
 
     ("prophet/prophet.stan", "prophet/rstan_downloads.json"),  # slow
-]
 
-DISABLED_MODELS = {
-    ("measurement_error/measurement_error.stan", "measurement_error/measurement_error_5.json"):
-        "very big funnel doesn't fit well",
-    ("gp/gp_pois_regr.stan", "gp/gp_pois_regr.json"):
-        "seg faults Nutpie (maybe bad config?)",
-    ("mnist/nn_rbm1bJ10.stan", "mnist/mnist_100.json"):
-        "very slow with 8K params; OK with fewer iterations",
-    ("hmm/hmm_gaussian.stan", "hmm/hmm_gaussian_simulated.json"):
-        "doesn't fit in either",
-    ("time-series/state_space_stochastic_level_stochastic_seasonal.stan", "time-series/uk_drivers.json"):
-        "low min ESS in both",
-    ("ode/soil_incubation.stan", "ode/soil_carbon.json"):
-        "low min ESS in both",
-    ("ode/sir.stan", "ode/sir.json"):
-        "initialization fails",
-    ("ode/lotka_volterra.stan", "ode/hudson_lynx_hare.json"):
-        "initialization fails",
-    ("funnel/funnel.stan", "funnel/funnel.json"):
-        "",
+#    ("measurement_error/measurement_error.stan", "measurement_error/measurement_error_5.json"), # slow
+
+    ("gp/gp_pois_regr.stan", "gp/gp_pois_regr.json"),
+    ("mnist/nn_rbm1bJ10.stan", "mnist/mnist_100.json"),
+    ("hmm/hmm_gaussian.stan", "hmm/hmm_gaussian_simulated.json"),
+    ("time-series/state_space_stochastic_level_stochastic_seasonal.stan", "time-series/uk_drivers.json"),
+    ("ode/soil_incubation.stan", "ode/soil_carbon.json"),
+    ("ode/sir.stan", "ode/sir.json"),
+    ("ode/lotka_volterra.stan", "ode/hudson_lynx_hare.json"),
+    ("funnel/funnel.stan", "funnel/funnel.json"),
 }
 
 SUMMARY_FORMATS = dict(

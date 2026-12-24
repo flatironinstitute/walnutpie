@@ -680,10 +680,11 @@ inline Eigen::VectorXd transition_w(
     A& step_size_adapter, std::size_t iteration = -1, bool metropolis = true) {
   auto z = rand.standard_normal(chol_mass.size());
   Eigen::VectorXd rho = (chol_mass.array() * z.array()).matrix();
-  if (iteration < 50) {
+  if (iteration < 50) {  // TODO: should only be in warmup
     rho *= iteration / 50.0;
     max_depth = 1;
   }
+  
   double logp_joint = logp_pos_select + logp_momentum(rho, inv_mass);
   AcceptStat accept_stat(logp_joint);
   auto span_accum = SpanW::from_initial_point(std::move(theta), std::move(rho),
@@ -714,6 +715,8 @@ inline Eigen::VectorXd transition_w(
     };
 
     bool go_forward = rand.uniform_binary();
+    // TODO: evaluate unidirectional
+    //    if (iteration < 50) go_forward = true;  // TODO: should only be in warmup
     bool made_uturn = go_forward ? expand_in_direction(Forward_t{})
                                  : expand_in_direction(Backward_t{});
 

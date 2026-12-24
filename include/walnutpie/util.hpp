@@ -414,7 +414,7 @@ class NoExceptLogpGrad {
    * gradient is returned unmodified.
    */
   NoExceptLogpGrad(const F& logp_grad, H& handler,
-                   double clip_scale = 1e10, double clip_threshold = 1e9)
+                   double clip_scale = 1e9, double clip_threshold = 1e8)  // 1e10, 1e9 last
       : logp_grad_(std::cref(logp_grad)),
         handler_(handler),
         clip_scale_(clip_scale),
@@ -432,14 +432,14 @@ class NoExceptLogpGrad {
                   Eigen::VectorXd& grad) const noexcept {
     try {
       logp_grad_.get()(x, logp, grad);
-      soft_clip(grad, clip_scale_, clip_threshold_);
-      // std::cout << "grad = " << grad.transpose() << "\n";
     } catch (const std::exception& e) {
+      // logp_grad fail same as -inf log density, soft_clip/normalize don't throw
       handler_.get().on_logp_exception(x, e);
-      // logp_grad failure equivalent to -inf log density
       logp = -std::numeric_limits<double>::infinity();
       grad.setZero(x.size());
+      return;
     }
+    soft_clip(grad, clip_scale_, clip_threshold_);
   }
 
   /** The log density and gradient function. */
