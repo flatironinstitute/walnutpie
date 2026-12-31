@@ -9,7 +9,7 @@ these examples.
 
 Building `examples/stan_cli` creates a command-line interface to
 adaptive Walnuts. The interface uses
-[BridgeStan](github.com/roualdes/bridgestan) to access Stan models. To run,
+[BridgeStan](https://github.com/roualdes/bridgestan) to access Stan models. To run,
 compile a Stan model into a shared object (`.so` file) using BridgeStan to
 supply as the `model` argument to `stan_cli`. The `data` argument should be in
 the usual Stan JSON data format.
